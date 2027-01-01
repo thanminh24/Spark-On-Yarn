@@ -52,8 +52,8 @@ curl -s http://spark-master:8088/ws/v1/cluster/apps
 Run the sample jobs:
 
 ```bash
-spark-submit --master yarn --deploy-mode cluster test/ICtoCSV.py
-spark-submit --master yarn --deploy-mode cluster test/CSVToIceberg.py
+spark-submit --master yarn --deploy-mode cluster examples/ICtoCSV.py
+spark-submit --master yarn --deploy-mode cluster examples/CSVToIceberg.py
 ```
 
 ## 4. Code layout
@@ -65,7 +65,7 @@ conf/            Hadoop and Spark settings
 systemd/         service files for YARN and the history servers
 clients/spark/   small install for a machine that only submits jobs
 deps/            Maven lists of the Java libraries
-test/            sample PySpark jobs
+examples/        sample PySpark jobs
 endpoint.txt     all ports and web addresses of the cluster
 ```
 

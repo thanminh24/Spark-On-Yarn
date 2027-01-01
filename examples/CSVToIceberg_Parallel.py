@@ -1,4 +1,3 @@
-# csv_all_executors_active.py
 from pyspark.sql import SparkSession, functions as F
 from pyspark import TaskContext
 import math
