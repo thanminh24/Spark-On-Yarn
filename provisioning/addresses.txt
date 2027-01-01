@@ -1,0 +1,5 @@
+# Cluster node IP list
+# First entry is treated as the master; remaining entries become spark-worker-<n>
+192.0.2.17
+192.0.2.18
+192.0.2.19

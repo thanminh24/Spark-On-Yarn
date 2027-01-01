@@ -1,0 +1,23 @@
+[Unit]
+Description=Spark History Server
+After=network.target hadoop-historyserver.service nss-user-lookup.target
+
+[Service]
+Type=forking
+User=spark
+WorkingDirectory=/opt/spark
+Environment=JAVA_HOME=/usr/lib/jvm/java-11-openjdk
+Environment=SPARK_HOME=/opt/spark
+Environment=SPARK_CONF_DIR=/opt/spark/conf
+Environment=HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+ExecStart=/opt/spark/sbin/start-history-server.sh
+ExecStop=/opt/spark/sbin/stop-history-server.sh
+Restart=on-failure
+
+StandardOutput=journal
+StandardError=journal
+
+SyslogIdentifier=spark-history
+
+[Install]
+WantedBy=multi-user.target

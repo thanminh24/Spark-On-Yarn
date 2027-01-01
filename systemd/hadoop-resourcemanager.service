@@ -1,0 +1,19 @@
+[Unit]
+Description=Hadoop YARN ResourceManager
+After=network.target nss-user-lookup.target
+
+[Service]
+User=spark
+Environment=JAVA_HOME=/usr/lib/jvm/java-11-openjdk
+Environment=HADOOP_HOME=/opt/hadoop
+Environment=HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+Environment=HADOOP_LOG_DIR=/var/log/hadoop-yarn/resourcemanager
+Environment=HADOOP_OPTIONAL_TOOLS=hadoop-aws
+ExecStart=/opt/hadoop/bin/yarn resourcemanager
+Restart=on-failure
+# Logs
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

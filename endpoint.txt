@@ -1,0 +1,127 @@
+### List of All Endpoints Used in Your Spark-on-YARN Cluster
+
+Based on the provided configuration files, scripts, and deep research into Apache Spark and Hadoop documentation (versions 3.5.6 for Spark and 3.4.1 for Hadoop, matching your setup), below is a comprehensive list of all endpoints (web UIs, RPC, and other network interfaces) used by your Spark-on-YARN cluster. These endpoints are derived from your configuration files (`yarn-site.xml`, `mapred-site.xml`, `conf/spark/master/spark-defaults.conf`, etc.) and the `install.sh` script, which opens specific firewall ports. The research also cross-references community practices (e.g., Cloudera, Stack Overflow, and official Apache docs) to ensure completeness and accuracy. All endpoints are accessible over TCP unless noted.
+
+#### Endpoints Overview
+Your cluster consists of:
+- **Master Node** (hostname: `spark-master`, IP: 192.0.2.17): Runs YARN ResourceManager, Hadoop MapReduce JobHistory Server, and Spark History Server.
+- **Worker Node** (hostname: `spark-worker`, IP: 192.0.2.18): Runs YARN NodeManager.
+- **MinIO** (IP: 192.0.2.10): Provides S3-compatible storage and Iceberg catalog.
+
+Endpoints are categorized by service (YARN, MapReduce, Spark, MinIO) and include web UIs, RPC ports, and other interfaces. I’ve included the purpose, protocol, and whether the endpoint is explicitly configured in your setup or inferred from defaults.
+
+#### YARN Endpoints (ResourceManager and NodeManager)
+These are derived from `yarn-site.xml` and `install.sh` (firewall ports).
+
+1. **ResourceManager Scheduler (RPC)**
+   - **Endpoint**: `spark-master:8032`
+   - **Purpose**: Handles scheduling requests from clients and NodeManagers for resource allocation.
+   - **Source**: `install.sh` opens port 8032; default in Hadoop YARN (`yarn.resourcemanager.scheduler.address`).
+   - **Access**: Internal (NodeManagers and clients like `spark-submit`).
+
+2. **ResourceManager Resource Tracker (RPC)**
+   - **Endpoint**: `spark-master:8031`
+   - **Purpose**: Used by NodeManagers to register with the ResourceManager and report status.
+   - **Source**: `install.sh` opens port 8031; default in Hadoop YARN (`yarn.resourcemanager.resource-tracker.address`).
+   - **Access**: Internal (NodeManagers).
+
+3. **ResourceManager Admin Interface (RPC)**
+   - **Endpoint**: `spark-master:8033`
+   - **Purpose**: Administrative commands (e.g., refresh queues, nodes).
+   - **Source**: Default in Hadoop YARN (`yarn.resourcemanager.admin.address`); not explicitly opened in `install.sh` but may be used.
+   - **Access**: Admin tools (e.g., `yarn rmadmin`).
+
+4. **ResourceManager Web UI**
+   - **Endpoint**: `http://spark-master:8088`
+   - **Purpose**: Web interface for monitoring YARN cluster status, running applications, and resource usage.
+   - **Source**: `install.sh` opens port 8088; default in Hadoop YARN (`yarn.resourcemanager.webapp.address`).
+   - **Access**: External (browser-accessible).
+
+5. **NodeManager Localizer (RPC)**
+   - **Endpoint**: `spark-worker:8040`
+   - **Purpose**: Manages localization of resources (e.g., JARs, files) for containers.
+   - **Source**: Default in Hadoop YARN (`yarn.nodemanager.localizer.address`).
+   - **Access**: Internal (ResourceManager, containers).
+
+6. **NodeManager Web UI**
+   - **Endpoint**: `http://spark-worker:8042`
+   - **Purpose**: Web interface for NodeManager status (e.g., container metrics, logs).
+   - **Source**: Default in Hadoop YARN (`yarn.nodemanager.webapp.address`).
+   - **Access**: External (browser-accessible).
+
+#### MapReduce JobHistory Server Endpoints
+From `mapred-site.xml`.
+
+1. **JobHistory Server RPC**
+   - **Endpoint**: `spark-master:10020`
+   - **Purpose**: Handles RPC requests for MapReduce job history data.
+   - **Source**: Explicitly set in `mapred-site.xml` (`mapreduce.jobhistory.address`).
+   - **Access**: Internal (clients querying job history).
+
+2. **JobHistory Server Web UI**
+   - **Endpoint**: `http://spark-master:19888`
+   - **Purpose**: Web interface for browsing MapReduce job history and logs.
+   - **Source**: Explicitly set in `mapred-site.xml` (`mapreduce.jobhistory.webapp.address`); port opened in `install.sh`.
+   - **Access**: External (browser-accessible).
+
+#### Spark History Server Endpoint
+From `conf/spark/master/spark-defaults.conf` and `spark-historyserver.service`.
+
+1. **Spark History Server Web UI**
+   - **Endpoint**: `http://spark-master:18080`
+   - **Purpose**: Web interface for browsing Spark application event logs (e.g., job stages, tasks, metrics).
+   - **Source**: Explicitly set in `conf/spark/master/spark-defaults.conf` (`spark.history.ui.port=18080`); port opened in `install.sh`.
+   - **Access**: External (browser-accessible).
+
+#### MinIO and Iceberg Catalog Endpoints
+From `core-site.xml`, `spark-defaults.*.conf`.
+
+1. **MinIO S3 Endpoint**
+   - **Endpoint**: `http://192.0.2.10:9000`
+   - **Purpose**: S3-compatible storage for Spark/Iceberg data and JARs.
+   - **Source**: Set in `core-site.xml` (`fs.s3a.endpoint`) and `spark-defaults.*.conf` (`spark.hadoop.fs.s3a.endpoint`, `spark.sql.catalog.lakekeeper.s3.endpoint`).
+   - **Access**: Internal (Spark/Hadoop jobs accessing MinIO).
+
+2. **Iceberg REST Catalog**
+   - **Endpoint**: `http://192.0.2.10:8181/catalog`
+   - **Purpose**: REST catalog for Iceberg table metadata.
+   - **Source**: Set in `spark-defaults.*.conf` (`spark.sql.catalog.lakekeeper.uri`).
+   - **Access**: Internal (Spark SQL jobs).
+
+#### Additional Notes
+- **Dynamic Ports**: Spark executors and drivers in YARN mode use ephemeral ports for internal communication (e.g., block manager, shuffle service). These are not fixed and don’t require explicit firewall rules unless restricted by your network.
+- **Firewall Configuration**: Your `install.sh` opens ports `{8032,8030,8031,8088,19888,10020,18080}/tcp`. Ensure these are accessible from relevant clients (e.g., browser for UIs, worker for RPC). Ports 8033 (RM admin) and 8040/8042 (NM) may need opening if you encounter issues.
+- **Verification**: Use `netstat -tuln` on master/worker to confirm listening ports. Test UIs with a browser and RPCs with commands like `yarn node -list` or `spark-submit`.
+
+#### Complete List of Endpoints
+| **Service**                | **Endpoint**                     | **Purpose**                              | **Access**       | **Source**                     |
+|----------------------------|----------------------------------|------------------------------------------|------------------|--------------------------------|
+| YARN ResourceManager       | `spark-master:8032`             | Scheduler RPC                            | Internal         | `install.sh`, YARN defaults    |
+| YARN ResourceManager       | `spark-master:8031`             | Resource Tracker RPC                     | Internal         | `install.sh`, YARN defaults    |
+| YARN ResourceManager       | `spark-master:8033`             | Admin RPC                                | Internal (admin) | YARN defaults                 |
+| YARN ResourceManager       | `http://spark-master:8088`      | Web UI for cluster/apps                  | External         | `install.sh`, YARN defaults    |
+| YARN NodeManager           | `spark-worker:8040`             | Localizer RPC                            | Internal         | YARN defaults                 |
+| YARN NodeManager           | `http://spark-worker:8042`      | Web UI for node status                   | External         | YARN defaults                 |
+| MapReduce JobHistory       | `spark-master:10020`            | Job history RPC                          | Internal         | `mapred-site.xml`, `install.sh`|
+| MapReduce JobHistory       | `http://spark-master:19888`     | Web UI for MapReduce job history         | External         | `mapred-site.xml`, `install.sh`|
+| Spark History Server       | `http://spark-master:18080`     | Web UI for Spark application history     | External         | `conf/spark/master/spark-defaults.conf`   |
+| MinIO S3                   | `http://192.0.2.10:9000`      | S3 storage for data/JARs                 | Internal         | `core-site.xml`, Spark configs |
+| Iceberg REST Catalog       | `http://192.0.2.10:8181/catalog` | Iceberg table metadata                 | Internal         | `spark-defaults.*.conf`       |
+
+**Citations:**
+- [Running Spark on YARN - Spark 4.0.1 Documentation](https://spark.apache.org/docs/latest/running-on-yarn.html)
+- [YARN Default XML](https://hadoop.apache.org/docs/stable/hadoop-yarn/hadoop-yarn-common/yarn-default.xml)
+- [MapReduce Default XML](https://hadoop.apache.org/docs/current/hadoop-mapreduce-client/hadoop-mapreduce-client-core/mapred-default.xml)
+- [Apache Hadoop Cluster Setup](https://hadoop.apache.org/docs/r3.1.2/hadoop-project-dist/hadoop-common/ClusterSetup.html)
+- [Monitoring and Instrumentation - Spark 3.5.2 Documentation](https://spark.apache.org/docs/latest/monitoring.html)
+- [Spark History Server Deep Dive - luminousmen](https://luminousmen.com/post/spark-history-server-and-monitoring-jobs-performance/)
+
+
+systemctl status hadoop-resourcemanager hadoop-historyserver spark-historyserver --no-pager
+jps
+sudo systemctl daemon-reload sudo systemctl restart hadoop-nodemanager sudo systemctl status  hadoop-nodemanager --no-pager
+
+
+yarn node -list
+
+spark-submit --master yarn --deploy-mode cluster s3a://spark-bucket/ICtoCSV.py
