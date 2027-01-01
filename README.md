@@ -1,22 +1,15 @@
 # Spark on YARN with an Iceberg lakehouse
 
-Shell scripts that turn plain RHEL 9 machines into a Spark 3.5.6 cluster on
-Hadoop YARN 3.3.4. Jobs read and write files in MinIO and save tables in Apache
-Iceberg through the Lakekeeper catalog.
+Shell scripts that turn plain RHEL 9 machines into a Spark 3.5.6 cluster on Hadoop YARN 3.3.4. Jobs read and write files in MinIO and save tables in Apache Iceberg through the Lakekeeper catalog. MinIO and Lakekeeper are not installed by this repo. They must already run.
 
+![A client sends a job to the master, and two workers run it against MinIO and Iceberg](figures/overview.png)
+
+## 1. Settings
+
+```bash
+git clone https://github.com/thanminh24/Spark-On-Yarn.git
+cd Spark-On-Yarn
 ```
- client ── spark-submit ──> master (ResourceManager, history servers)
-                              │
-                 ┌────────────┴────────────┐
-              worker 1                  worker 2   (NodeManagers run the job)
-                 └────────────┬────────────┘
-                              │
-             MinIO (files)  +  Lakekeeper (Iceberg table catalog)
-```
-
-MinIO and Lakekeeper are not installed by this repo. They must already run.
-
-## Set your own values first
 
 Every address and password here is a dummy. Addresses starting with `192.0.2.`
 are reserved for examples and lead nowhere.
@@ -36,7 +29,7 @@ mkdir -p provisioning/keys
 ssh-keygen -t ed25519 -f provisioning/keys/spark-cluster -N ""
 ```
 
-## Install
+## 2. Install
 
 Needed: RHEL or CentOS 9 on each machine, `sudo`, and internet access.
 
@@ -54,6 +47,8 @@ yarn node -list
 curl -s http://spark-master:8088/ws/v1/cluster/apps
 ```
 
+## 3. Run
+
 Run the sample jobs:
 
 ```bash
@@ -61,18 +56,18 @@ spark-submit --master yarn --deploy-mode cluster test/ICtoCSV.py
 spark-submit --master yarn --deploy-mode cluster test/CSVToIceberg.py
 ```
 
-## What is where
+## 4. Code layout
 
-| Folder | Content |
-| --- | --- |
-| `bin/` | Install, uninstall, and service accounts |
-| `provisioning/` | Firewall, SSH setup and port check, with its own README |
-| `conf/` | Hadoop and Spark settings |
-| `systemd/` | Service files for YARN and the history servers |
-| `clients/spark/` | Small install for a machine that only submits jobs |
-| `deps/` | Maven lists of the Java libraries |
-| `test/` | Sample PySpark jobs |
-| `endpoint.txt` | All ports and web addresses of the cluster |
+```text
+bin/             install, uninstall, and service accounts
+provisioning/    firewall, SSH setup and port check, with its own README
+conf/            Hadoop and Spark settings
+systemd/         service files for YARN and the history servers
+clients/spark/   small install for a machine that only submits jobs
+deps/            Maven lists of the Java libraries
+test/            sample PySpark jobs
+endpoint.txt     all ports and web addresses of the cluster
+```
 
 ## Known limits
 
@@ -83,4 +78,4 @@ spark-submit --master yarn --deploy-mode cluster test/CSVToIceberg.py
 
 ## License
 
-MIT
+[MIT](LICENSE)
